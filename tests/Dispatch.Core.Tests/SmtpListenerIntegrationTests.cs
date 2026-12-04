@@ -123,7 +123,7 @@ public sealed class SmtpListenerIntegrationTests
             };
             await client.ConnectAsync(IPAddress.Loopback.ToString(), port, SecureSocketOptions.StartTls);
             Assert.True(client.IsSecure);   // STARTTLS actually negotiated
-            await client.SendAsync(SampleMessage());
+            await client.SendAsync(FormatOptions.Default, new SmtpSendRequest(SampleMessage()));
             await client.DisconnectAsync(true);
 
             // The message is written to the incoming spool before delivery (the 250 OK is given after the write).
@@ -157,7 +157,7 @@ public sealed class SmtpListenerIntegrationTests
             };
             await client.ConnectAsync(IPAddress.Loopback.ToString(), port, SecureSocketOptions.StartTls);
             // MAIL FROM is refused for a disallowed source IP → the send throws and nothing is spooled.
-            await Assert.ThrowsAnyAsync<Exception>(() => client.SendAsync(SampleMessage()));
+            await Assert.ThrowsAnyAsync<Exception>(() => client.SendAsync(FormatOptions.Default, new SmtpSendRequest(SampleMessage())));
             try { await client.DisconnectAsync(true); } catch { /* connection may already be torn down */ }
 
             Assert.Equal(0, spool.Count(spool.Spool.IncomingDir));
