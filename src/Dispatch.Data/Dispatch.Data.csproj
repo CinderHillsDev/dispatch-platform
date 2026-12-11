@@ -30,7 +30,10 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
     <PackageReference Include="Microsoft.Extensions.Options" Version="11.0.1" />
-    <PackageReference Include="Npgsql" Version="11.0.0" />
+    <!-- Stays on Npgsql 10.x: Npgsql.EntityFrameworkCore.PostgreSQL 9.0.4 (above) is built against it and
+         calls NpgsqlConnectionStringBuilder.Multiplexing. Npgsql 11 dropped that setter, so the pair throws
+         MissingMethodException on any PostgreSQL migration or existence check. Revisit with an EF provider bump. -->
+    <PackageReference Include="Npgsql" Version="10.0.3" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.1" />
   </ItemGroup>
 
