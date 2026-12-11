@@ -1,4 +1,5 @@
 using Dispatch.Core.Providers;
+using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
@@ -45,7 +46,9 @@ public sealed class SmtpProvider : IRelayProvider
                     : message.Message.To.Mailboxes.Select(m => m.Address))
                 .Select(MailboxAddress.Parse).ToList();
 
-            string response;
+            // MailKit 5.x: the familiar Send/SendAsync overloads are extension methods (hence the
+            // `using MailKit;` above) and now return SendResult instead of the raw response string.
+            SendResult response;
             if (recipients.Count > 0)
             {
                 var sender = !string.IsNullOrWhiteSpace(message.FromAddress)
@@ -61,7 +64,7 @@ public sealed class SmtpProvider : IRelayProvider
             await client.DisconnectAsync(quit: true, ct);
 
             // Spec §11.6 detail format (250 + server response line).
-            return RelayResult.Success(detail: $"250 {response}");
+            return RelayResult.Success(detail: $"250 {response.ResponseText}");
         }
         catch (Exception ex) when (IsTransient(ex))
         {
