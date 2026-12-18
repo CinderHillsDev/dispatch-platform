@@ -30,7 +30,7 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
     <PackageReference Include="Microsoft.Extensions.Options" Version="11.0.1" />
-    <PackageReference Include="Npgsql" Version="11.0.0" />
+    <PackageReference Include="Npgsql" Version="10.0.3" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.1" />
   </ItemGroup>
 
