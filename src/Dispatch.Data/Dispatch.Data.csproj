@@ -30,7 +30,13 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
     <PackageReference Include="Microsoft.Extensions.Options" Version="11.0.1" />
-    <PackageReference Include="Npgsql" Version="11.0.0" />
+    <!-- Npgsql is held at 10.x, not 11.0: the EF provider above is 9.0.4 (EF Core 9, see the note there),
+         and that build still calls NpgsqlConnectionStringBuilder.Multiplexing from
+         NpgsqlRelationalConnection.CreateAdminConnection - a property Npgsql 11.0 removed. Against Npgsql 11
+         every EF migration against PostgreSQL dies with MissingMethodException (the PostgreSQL service
+         backend of CI, and a Postgres deployment on first boot). Raise this together with
+         Npgsql.EntityFrameworkCore.PostgreSQL once a release that targets the 11.x client is usable here. -->
+    <PackageReference Include="Npgsql" Version="10.0.3" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.1" />
   </ItemGroup>
 
