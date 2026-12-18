@@ -1,4 +1,5 @@
 using Dispatch.Core.Providers;
+using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
@@ -45,23 +46,23 @@ public sealed class SmtpProvider : IRelayProvider
                     : message.Message.To.Mailboxes.Select(m => m.Address))
                 .Select(MailboxAddress.Parse).ToList();
 
-            string response;
+            SendResult response;
             if (recipients.Count > 0)
             {
                 var sender = !string.IsNullOrWhiteSpace(message.FromAddress)
                     ? MailboxAddress.Parse(message.FromAddress)
                     : message.Message.From.Mailboxes.FirstOrDefault()
                         ?? throw new InvalidOperationException("Message has no sender address.");
-                response = await client.SendAsync(message.Message, sender, recipients, ct);
+                response = await client.SendAsync(new SendRequest(message.Message) { Sender = sender, Recipients = recipients }, ct);
             }
             else
             {
-                response = await client.SendAsync(message.Message, ct);
+                response = await client.SendAsync(new SendRequest(message.Message), ct);
             }
             await client.DisconnectAsync(quit: true, ct);
 
             // Spec §11.6 detail format (250 + server response line).
-            return RelayResult.Success(detail: $"250 {response}");
+            return RelayResult.Success(detail: $"250 {response.ResponseText}");
         }
         catch (Exception ex) when (IsTransient(ex))
         {
