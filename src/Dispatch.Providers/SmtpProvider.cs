@@ -1,4 +1,5 @@
 using Dispatch.Core.Providers;
+using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
@@ -52,11 +53,11 @@ public sealed class SmtpProvider : IRelayProvider
                     ? MailboxAddress.Parse(message.FromAddress)
                     : message.Message.From.Mailboxes.FirstOrDefault()
                         ?? throw new InvalidOperationException("Message has no sender address.");
-                response = await client.SendAsync(message.Message, sender, recipients, ct);
+                response = (await client.SendAsync(message.Message, sender, recipients, ct)).ResponseText;
             }
             else
             {
-                response = await client.SendAsync(message.Message, ct);
+                response = (await client.SendAsync(message.Message, ct)).ResponseText;
             }
             await client.DisconnectAsync(quit: true, ct);
 
