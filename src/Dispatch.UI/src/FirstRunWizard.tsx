@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { api, type TestResult } from "./lib/api";
-import { PROVIDER_FIELDS, PROVIDER_LABELS, PROVIDER_NOTES, PROVIDER_ORDER } from "./lib/providers";
+import { PROVIDER_FIELDS, PROVIDER_LABELS, PROVIDER_ORDER } from "./lib/providers";
 import { ProviderFieldsInput } from "./ProviderFields";
 import { TestResultView } from "./TestResultView";
 import { validCidr } from "./lib/cidr";
@@ -109,7 +109,6 @@ function ProviderStep({ onDone, onBack }: { onDone: (id: number, provider: strin
       </select>
 
       <ProviderFieldsInput fields={fields} values={values} onChange={setValues} />
-      {PROVIDER_NOTES[provider] && <p style={{ ...p, fontSize: 13 }}>{PROVIDER_NOTES[provider]}</p>}
       {provider === "Local" && <p style={{ ...p, fontSize: 13 }}>Local mode captures mail to the dashboard and never delivers externally - handy for testing.</p>}
 
       {err && <p style={{ color: "var(--red)", fontSize: 13 }}>{err}</p>}
@@ -206,7 +205,6 @@ function RoutingStep({ catchAllProvider, onBack, onNext }: { catchAllProvider: s
             {PROVIDER_ORDER.map((p) => <option key={p} value={p}>{PROVIDER_LABELS[p] ?? p}</option>)}
           </select>
           <ProviderFieldsInput fields={fields} values={values} onChange={setValues} />
-          {PROVIDER_NOTES[provider] && <p style={{ ...p, fontSize: 13 }}>{PROVIDER_NOTES[provider]}</p>}
           {err && <p style={{ color: "var(--red)", fontSize: 13 }}>{err}</p>}
           <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
             <button onClick={addRule} disabled={busy || missing}>{busy ? "Adding…" : "Add rule"}</button>

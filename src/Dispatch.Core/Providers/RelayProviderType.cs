@@ -27,22 +27,4 @@ public enum RelayProviderType
     /// enum's numeric value is what a relay row stores, so inserting it among the existing members would
     /// silently re-point every configured relay at a different provider.</summary>
     Telnyx,
-
-    /// <summary>Direct, unauthenticated delivery to Google Workspace's unified inbound mail endpoint
-    /// (smtp.google.com). Every Workspace domain shares this same endpoint, so there is nothing per-domain
-    /// to configure - only use it for domains actually hosted on Google Workspace.</summary>
-    GoogleWorkspace,
-
-    /// <summary>Direct, unauthenticated delivery to a Microsoft 365 tenant's inbound mail endpoint
-    /// (&lt;tenant&gt;.mail.protection.outlook.com). Unlike Google Workspace this is tenant-specific, so the
-    /// hostname must be typed in.</summary>
-    Microsoft365,
-}
-
-public static class RelayProviderTypeExtensions
-{
-    /// <summary>True for providers that hand mail straight to the recipient domain's own inbound server. Unlike
-    /// a smart host, such a server refuses recipients at any domain it doesn't host.</summary>
-    public static bool IsDirectDelivery(this RelayProviderType provider) =>
-        provider is RelayProviderType.GoogleWorkspace or RelayProviderType.Microsoft365;
 }

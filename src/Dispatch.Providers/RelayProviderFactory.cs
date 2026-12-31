@@ -29,8 +29,6 @@ public sealed class RelayProviderFactory(
         RelayProviderType.Bird => new BirdProvider(config, httpClientFactory.CreateClient("bird")),
         RelayProviderType.Emailit => new EmailitProvider(config, httpClientFactory.CreateClient("emailit")),
         RelayProviderType.Telnyx => new TelnyxProvider(config, httpClientFactory.CreateClient("telnyx")),
-        RelayProviderType.GoogleWorkspace => new GoogleWorkspaceProvider(),
-        RelayProviderType.Microsoft365 => new Microsoft365Provider(config),
         _ => throw new NotSupportedException($"Relay provider '{config.Provider}' is not supported."),
     };
 }
