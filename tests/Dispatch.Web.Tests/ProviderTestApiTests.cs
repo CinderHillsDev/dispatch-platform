@@ -32,6 +32,14 @@ public class ProviderTestSenderTests
     }
 
     [Fact]
+    public void Microsoft_default_from_uses_the_sender_mailbox_when_set()
+    {
+        Assert.Equal("alerts@example.com",
+            ProviderTestService.DefaultTestFrom(RelayProviderType.MicrosoftGraph, S(("SenderMailbox", " alerts@example.com "))));
+        Assert.Null(ProviderTestService.DefaultTestFrom(RelayProviderType.MicrosoftGraph, S()));
+    }
+
+    [Fact]
     public void Suggestions_dedupe_and_preserve_order()
     {
         var sug = ProviderTestService.AzureMailFromSuggestions("a@x.com; A@X.com, b@x.com");

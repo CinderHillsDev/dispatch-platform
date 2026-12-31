@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { api, type TestResult } from "./lib/api";
-import { PROVIDER_FIELDS, PROVIDER_LABELS, PROVIDER_ORDER } from "./lib/providers";
+import { PROVIDER_FIELDS, PROVIDER_LABELS, PROVIDER_ORDER, toRelaySettings } from "./lib/providers";
 import { ProviderFieldsInput } from "./ProviderFields";
 import { TestResultView } from "./TestResultView";
 import { validCidr } from "./lib/cidr";
@@ -91,8 +91,9 @@ function ProviderStep({ onDone, onBack }: { onDone: (id: number, provider: strin
     setBusy(true); setErr(null);
     try {
       const name = PROVIDER_LABELS[provider] ?? provider;
-      const { id } = await api.relays.create(name, provider);
-      await api.relays.update(id, { name, provider, enabled: true, maxConcurrency: 4, settings: values });
+      const relay = toRelaySettings(provider, values);
+      const { id } = await api.relays.create(name, relay.provider);
+      await api.relays.update(id, { name, ...relay, enabled: true, maxConcurrency: 4 });
       onDone(id, provider);
     } catch (e) { setErr((e as Error).message); }
     finally { setBusy(false); }
@@ -108,7 +109,7 @@ function ProviderStep({ onDone, onBack }: { onDone: (id: number, provider: strin
         {PROVIDER_ORDER.map((p) => <option key={p} value={p}>{PROVIDER_LABELS[p] ?? p}</option>)}
       </select>
 
-      <ProviderFieldsInput fields={fields} values={values} onChange={setValues} />
+      <ProviderFieldsInput provider={provider} fields={fields} values={values} onChange={setValues} />
       {provider === "Local" && <p style={{ ...p, fontSize: 13 }}>Local mode captures mail to the dashboard and never delivers externally - handy for testing.</p>}
 
       {err && <p style={{ color: "var(--red)", fontSize: 13 }}>{err}</p>}
@@ -140,7 +141,7 @@ function TestStep({ relayId, onBack, onNext }: { relayId: number; onBack: () => 
       <p style={p}>Optional, but worth it - confirm your credentials actually deliver before you rely on them.</p>
       <label style={lbl}>From address</label>
       <input type="email" placeholder="sender@your-verified-domain.com" value={from} onChange={(e) => setFrom(e.target.value)} style={{ width: "100%" }} />
-      <p style={{ ...p, fontSize: 12, margin: "4px 0 0" }}>Most providers only accept mail from a domain you've <strong>verified</strong> with them.</p>
+      <p style={{ ...p, fontSize: 12, margin: "4px 0 0" }}>Most providers only accept mail from a domain you've <strong>verified</strong> with them. For Microsoft 365, use a real mailbox that the setup script allowed.</p>
       <label style={lbl}>Send a test to</label>
       <input type="email" placeholder="you@example.com" value={to} onChange={(e) => setTo(e.target.value)} style={{ width: "100%" }} />
       <div style={{ margin: "10px 0" }}>
@@ -170,8 +171,9 @@ function RoutingStep({ catchAllProvider, onBack, onNext }: { catchAllProvider: s
     setBusy(true); setErr(null);
     try {
       const label = `${PROVIDER_LABELS[provider] ?? provider} - ${domain.trim()}`;
-      const { id } = await api.relays.create(label, provider);
-      await api.relays.update(id, { name: label, provider, enabled: true, maxConcurrency: 4, settings: values });
+      const relay = toRelaySettings(provider, values);
+      const { id } = await api.relays.create(label, relay.provider);
+      await api.relays.update(id, { name: label, ...relay, enabled: true, maxConcurrency: 4 });
       await api.rules.create({ name: `Mail to ${domain.trim()}`, recipientPattern: domain.trim(), senderPattern: null, relayId: id });
       setAdded([...added, { domain: domain.trim(), provider }]);
       setAdding(false); setDomain(""); setValues({});
@@ -204,7 +206,7 @@ function RoutingStep({ catchAllProvider, onBack, onNext }: { catchAllProvider: s
           <select value={provider} onChange={(e) => { setProvider(e.target.value); setValues({}); }} style={{ width: "100%" }}>
             {PROVIDER_ORDER.map((p) => <option key={p} value={p}>{PROVIDER_LABELS[p] ?? p}</option>)}
           </select>
-          <ProviderFieldsInput fields={fields} values={values} onChange={setValues} />
+          <ProviderFieldsInput provider={provider} fields={fields} values={values} onChange={setValues} />
           {err && <p style={{ color: "var(--red)", fontSize: 13 }}>{err}</p>}
           <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
             <button onClick={addRule} disabled={busy || missing}>{busy ? "Adding…" : "Add rule"}</button>

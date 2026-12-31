@@ -22,6 +22,17 @@ Download any release from the [Releases page](https://github.com/CinderHillsDev/
 
 ### Added
 
+- **Send through your own Microsoft 365 tenant.** A new relay type signs in to Microsoft 365 as an app your admin
+  approves and sends through the Graph API over HTTPS, so mail to your own people needs no paid relay, no
+  outbound port 25 and no static IP. The dashboard includes a setup script that creates the app and limits it to
+  the mailboxes you name.
+  - Microsoft only sends as real mailboxes. For devices with made-up sender addresses, set one mailbox to send
+    everything from; the original sender is kept as the display name and reply address.
+  - Messages over about 3 MB need an extra permission that also lets the app read those mailboxes, so it is off
+    unless the script is run with `-AllowLargeMessages`.
+- **Ready-made Google Workspace setup.** Picks Google's own SMTP relay (`smtp-relay.gmail.com`, port 587) and
+  shows the Admin console steps. The generic SMTP relay also gained an optional EHLO name.
+
 - **Telnyx is now a relay provider.** Structured JSON sends to the Email API
   (`POST https://api.telnyx.com/v2/email_messages`) with a Bearer API key, which means CC/BCC, attachments and
   reply-to come from the message rather than a MIME blob. Settings: ApiKey, nothing else - their endpoint is

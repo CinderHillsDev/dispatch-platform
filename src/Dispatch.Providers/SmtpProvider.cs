@@ -9,7 +9,8 @@ namespace Dispatch.Providers;
 
 /// <summary>
 /// Generic SMTP upstream relay via MailKit (spec §8.4) - for AWS SES SMTP, Office 365, Postfix,
-/// or any smart host. Settings: Host, Port, Username, Password, TlsMode (None|Auto|StartTls|SslOnConnect).
+/// or any smart host. Settings: Host, Port, Username, Password, TlsMode (None|Auto|StartTls|SslOnConnect),
+/// EhloName (optional).
 /// 4xx / connection errors are mapped to <see cref="TransientRelayException"/> so they are retried.
 /// </summary>
 public sealed class SmtpProvider : IRelayProvider
@@ -32,6 +33,9 @@ public sealed class SmtpProvider : IRelayProvider
         var secure = ParseTls(Setting("TlsMode"));
 
         using var client = new SmtpClient();
+        // Unset, MailKit announces the local IP address. Google's relay asks for the server's own name or domain.
+        if (Setting("EhloName") is { } ehlo && !string.IsNullOrWhiteSpace(ehlo))
+            client.LocalDomain = ehlo.Trim();
         try
         {
             await client.ConnectAsync(host, port, secure, ct);

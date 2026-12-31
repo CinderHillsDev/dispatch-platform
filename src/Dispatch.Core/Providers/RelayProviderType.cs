@@ -27,4 +27,9 @@ public enum RelayProviderType
     /// enum's numeric value is what a relay row stores, so inserting it among the existing members would
     /// silently re-point every configured relay at a different provider.</summary>
     Telnyx,
+
+    /// <summary>Microsoft 365 through the Graph API, signed in as an app the customer's admin approved. The value
+    /// is explicit because 15 and 16 are taken by the direct-delivery providers on their own branch, and a relay
+    /// row stores the number.</summary>
+    MicrosoftGraph = 17,
 }

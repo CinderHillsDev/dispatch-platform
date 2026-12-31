@@ -1,4 +1,7 @@
+using System.Net;
 using System.Net.Sockets;
+using System.Text;
+using Dispatch.Core.Providers;
 using Dispatch.Providers;
 using MailKit.Net.Smtp;
 using MailKit.Security;
@@ -38,5 +41,30 @@ public class SmtpProviderTests
     {
         Assert.False(SmtpProvider.IsTransient(new SmtpCommandException(SmtpErrorCode.MessageNotAccepted, (SmtpStatusCode)550, "rejected")));
         Assert.False(SmtpProvider.IsTransient(new InvalidOperationException("config")));
+    }
+
+    [Fact]
+    public async Task Announces_the_configured_ehlo_name()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var server = Task.Run(async () =>
+        {
+            using var tcp = await listener.AcceptTcpClientAsync();
+            await tcp.GetStream().WriteAsync("220 test\r\n"u8.ToArray());
+            using var reader = new StreamReader(tcp.GetStream(), Encoding.ASCII);
+            return await reader.ReadLineAsync();   // then hang up: only the greeting matters here
+        });
+        var config = new RelayConfig
+        {
+            Provider = RelayProviderType.Smtp,
+            Settings = new Dictionary<string, string?>
+            {
+                ["Host"] = "127.0.0.1", ["Port"] = ((IPEndPoint)listener.LocalEndpoint).Port.ToString(),
+                ["TlsMode"] = "None", ["EhloName"] = "example.com",
+            },
+        };
+        await Assert.ThrowsAsync<TransientRelayException>(() => new SmtpProvider(config).SendAsync(ProviderTestSupport.Message(), default));
+        Assert.Equal("EHLO example.com", await server);
     }
 }

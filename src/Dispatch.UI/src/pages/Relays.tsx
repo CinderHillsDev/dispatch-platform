@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { api, type RelayDetail, type RelayListItem, type TestResult } from "../lib/api";
-import { PROVIDER_FIELDS, PROVIDER_LABELS, PROVIDER_ORDER, PROVIDER_DOCS, PROVIDER_BRAND, azureMailFromSuggestions } from "../lib/providers";
+import { PROVIDER_FIELDS, PROVIDER_LABELS, PROVIDER_ORDER, PROVIDER_DOCS, PROVIDER_BRAND, azureMailFromSuggestions, toRelaySettings } from "../lib/providers";
 import { ProviderFieldsInput } from "../ProviderFields";
+import { ProviderSetup } from "../ProviderSetup";
 import { TestResultView } from "../TestResultView";
 import { Modal } from "../Modal";
 import { ActionsMenu } from "../ActionsMenu";
@@ -12,6 +13,7 @@ const SMTP_PRESETS: Record<string, { Host: string; Port: string; TlsMode: string
   "Amazon SES (us-east-1)": { Host: "email-smtp.us-east-1.amazonaws.com", Port: "587", TlsMode: "StartTls" },
   "Brevo": { Host: "smtp-relay.brevo.com", Port: "587", TlsMode: "StartTls" },
   "Gmail / Google Workspace": { Host: "smtp.gmail.com", Port: "587", TlsMode: "StartTls" },
+  "Google Workspace SMTP relay": { Host: "smtp-relay.gmail.com", Port: "587", TlsMode: "StartTls" },
   "Mailjet": { Host: "in-v3.mailjet.com", Port: "587", TlsMode: "StartTls" },
   "Microsoft 365": { Host: "smtp.office365.com", Port: "587", TlsMode: "StartTls" },
   "Postmark": { Host: "smtp.postmarkapp.com", Port: "587", TlsMode: "StartTls" },
@@ -120,13 +122,15 @@ function AddRelayModal({ onClose, onAdded }: { onClose: () => void; onAdded: () 
     setBusy(true); setErr(null);
     try {
       const finalName = name.trim() || (PROVIDER_LABELS[provider] ?? provider);
-      const { id } = await api.relays.create(finalName, provider);
-      await api.relays.update(id, { name: finalName, provider, enabled: true, maxConcurrency: 4, settings: values });
+      const relay = toRelaySettings(provider, values);
+      const { id } = await api.relays.create(finalName, relay.provider);
+      await api.relays.update(id, { name: finalName, ...relay, enabled: true, maxConcurrency: 4 });
       setCreatedId(id);
       await onAdded();
       // Azure rejects any sender that isn't a verified MailFrom - default the test From to the first one defined.
       const sug = provider === "AzureCommunication" ? azureMailFromSuggestions(values["MailFrom"]) : [];
       if (sug.length > 0) setTestFrom(sug[0]);
+      if (values["SenderMailbox"]) setTestFrom(values["SenderMailbox"]);
       setStep("test");
     } catch (e) { setErr((e as Error).message); }
     finally { setBusy(false); }
@@ -172,7 +176,7 @@ function AddRelayModal({ onClose, onAdded }: { onClose: () => void; onAdded: () 
           <Lbl label="Name (optional)">
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder={PROVIDER_LABELS[provider] ?? provider} style={{ width: "100%" }} />
           </Lbl>
-          <ProviderFieldsInput fields={fields} values={values} onChange={setValues} />
+          <ProviderFieldsInput provider={provider} fields={fields} values={values} onChange={setValues} />
           {PROVIDER_DOCS[provider] && (
             <a href={PROVIDER_DOCS[provider]} target="_blank" rel="noreferrer" style={{ fontSize: 12 }}>
               Where do I find these? ↗
@@ -199,6 +203,7 @@ function AddRelayModal({ onClose, onAdded }: { onClose: () => void; onAdded: () 
           <p className="muted" style={{ fontSize: 12, margin: "-4px 0 0" }}>
             {provider === "AzureCommunication" && azureMailFromSuggestions(values["MailFrom"]).length > 0
               ? <>Azure only accepts mail from a <strong>verified MailFrom</strong> - pick one of the senders you defined.</>
+              : provider === "MicrosoftGraph" ? <>Must be a real mailbox that the setup script allowed.</>
               : <>Most providers only accept mail from a domain you've <strong>verified</strong> with them - use an address on that domain or the test will be rejected.</>}
           </p>
           <Lbl label="Send a test to">
@@ -258,6 +263,7 @@ function TestRelayModal({ relay, onClose }: { relay: RelayListItem; onClose: () 
         <p className="muted" style={{ fontSize: 12, margin: "-6px 0 0" }}>
           {fromSuggestions.length > 0
             ? <>Azure only accepts mail from a <strong>verified MailFrom</strong> - pick one of the senders you defined.</>
+            : relay.provider === "MicrosoftGraph" ? <>Must be a real mailbox that the setup script allowed.</>
             : <>Most providers only accept mail from a domain you've <strong>verified</strong> with them - use an address on that domain.</>}
         </p>
         <Lbl label="Send test to"><input type="email" value={to} onChange={(e) => setTo(e.target.value)} placeholder="you@example.com" style={{ width: "100%" }} /></Lbl>
@@ -343,6 +349,7 @@ function RelayEditor({ relay, onChanged, setMsg }: {
           This relay has no provider yet - mail to it will fail until you choose one (or pick “Local” for development).
         </p>
       )}
+      <ProviderSetup provider={provider} />
       {provider === "Local" && (
         <p className="muted" style={{ marginTop: -4, marginBottom: 12, fontSize: 12 }}>
           Local / developer mode - never delivers externally. Captured messages appear in the Local Inbox.
