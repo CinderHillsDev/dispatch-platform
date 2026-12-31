@@ -1222,6 +1222,28 @@ public interface IRelayProvider
 
 A provider that never delivers externally. It captures each message to `spool/captured/` (viewable in the **Local Inbox** page) and logs it as delivered. Ideal for local development so no real emails are sent. (The out-of-the-box default relay is *Unconfigured* - it refuses to relay until a provider is chosen, so mail is never silently delivered or discarded.)
 
+### 8.6 Google Workspace (Direct)
+
+| Field | Detail |
+|---|---|
+| Mechanism | MailKit SmtpClient, delivering directly to Google Workspace's unified inbound endpoint |
+| Auth | None - unauthenticated MTA-to-MTA delivery, like any internet mail server |
+| Required settings | None - host is fixed at `smtp.google.com`, port 25, STARTTLS |
+| Notes | Google consolidated inbound MX onto one hostname shared by every Workspace domain. Point a routing rule at this relay for a recipient domain actually hosted on Google Workspace instead of paying for a smart-host relay - the message goes straight to the recipient's real mailbox. |
+
+### 8.7 Microsoft 365 (Direct)
+
+| Field | Detail |
+|---|---|
+| Mechanism | MailKit SmtpClient, delivering directly to a Microsoft 365 tenant's inbound endpoint |
+| Auth | None - unauthenticated MTA-to-MTA delivery, like any internet mail server |
+| Required settings | Host (the domain's MX hostname, usually `*.mail.protection.outlook.com`, or under `mx.microsoft` for newer domains; found in the M365 admin center under Settings → Domains). Port 25 and STARTTLS are fixed. |
+| Notes | Unlike Google Workspace, Microsoft 365's inbound endpoint is tenant-specific, so it can't be assumed - the admin must supply it. |
+
+Neither provider is a routing rule by itself: add a rule for the recipient domain that points at the relay. The recipient's server judges this host like any other mail server, so it needs a public IP with matching forward and reverse DNS, and the sending domain's SPF record must cover that IP (or the message must already carry a DKIM signature; Dispatch does not add one).
+
+Both direct-delivery providers always connect on outbound port 25, which Azure blocks - saving either relay while running in Azure is rejected with the same message shown for a port-25 generic SMTP relay.
+
 ---
 
 ## 9. Embedded Web UI
@@ -1589,6 +1611,8 @@ Fall through → use default relay
 ### 10.6 Multi-Recipient Messages
 
 A message with multiple `To` recipients is evaluated once using the **first recipient's domain**. Dispatch does not split a message and send it via different relays per-recipient - that would break threading and MIME integrity. If splitting is needed, the sender should send separate messages per recipient domain.
+
+**Exception - direct delivery (§8.6, §8.7):** a rule that points at a direct-delivery relay applies only when every recipient is at the first recipient's domain. Those servers refuse other domains, and one refused recipient fails the whole message, so mixed-domain mail moves on to the next matching rule or the default relay.
 
 The chosen relay is recorded in the `relay_log` entry so it is visible in the Message Log.
 
