@@ -22,7 +22,19 @@ Download any release from the [Releases page](https://github.com/CinderHillsDev/
 
 ### Added
 
-- **Telnyx is now a relay provider.** Structured JSON sends to the Email API
+- **Direct delivery to Google Workspace and Microsoft 365.** Two new relay types hand mail straight to the
+  recipient domain's own mail server, with no relay account. Create the relay, then add a routing rule for the
+  domain. Google Workspace needs no settings; Microsoft 365 needs the domain's MX hostname.
+  - **Not yet proven against the real services:** this has automated tests, but no real message has been
+    delivered through it. Send a test from the Relays page before relying on it.
+  - The sending server needs outbound port 25, a public IP with reverse DNS, and an SPF record that covers it.
+  - Microsoft 365 tenants with Reject Direct Send on refuse mail sent from their own domains (`550 5.7.68`) until
+    an admin adds an inbound connector for the server's IP. Microsoft is making that setting permanent for new tenants.
+  - Refused mail is marked failed and is not rerouted to another relay.
+  - A message that is also addressed to another domain skips the direct rule and uses the next matching rule or
+    the catch-all, because the recipient's server would refuse the outside address and fail the whole message.
+- **Telnyx is now a relay provider.** It has not yet been tested with a live Telnyx account. Structured JSON
+  sends to the Email API
   (`POST https://api.telnyx.com/v2/email_messages`) with a Bearer API key, which means CC/BCC, attachments and
   reply-to come from the message rather than a MIME blob. Settings: ApiKey, nothing else - their endpoint is
   not region-selected, so there is no Region field to fill in.

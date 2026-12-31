@@ -83,6 +83,12 @@ public static class RelayProviderSchema
         [
             new("ApiKey", "telnyx.api_key", Secret: true, Required: true),
         ],
+        // Fixed endpoint, shared by every Workspace domain - nothing to configure.
+        RelayProviderType.GoogleWorkspace => [],
+        RelayProviderType.Microsoft365 =>
+        [
+            new("Host", "m365.host", Secret: false, Required: true),
+        ],
         _ => [],
     };
 }

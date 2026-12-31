@@ -95,4 +95,24 @@ public class RoutingEngineTests
         Assert.False(relay.RoutingMatched);
         Assert.Equal("Mailgun-US", relay.Name);
     }
+
+    [Theory]
+    [InlineData(RelayProviderType.GoogleWorkspace, true)]
+    [InlineData(RelayProviderType.Microsoft365, true)]
+    [InlineData(RelayProviderType.Mailgun, false)]   // a smart host reaches any domain: unchanged behaviour
+    public async Task Mixed_domain_mail_skips_direct_delivery_rules(RelayProviderType provider, bool skipped)
+    {
+        var relays = new StubRelayRepo(Relay(1, "Smart-host", isDefault: true), Relay(10, "Acme"));
+        var rules = new StubRules(
+            new RoutingRule { Id = 10, Priority = 10, Name = "acme", RecipientPattern = "acme.com", RelayId = 10, Enabled = true });
+        var engine = new RoutingEngine(rules, relays, new StubSettings(new RelaySettings(provider, new Dictionary<string, string?>())));
+
+        // Same sender and first recipient throughout, so this also proves the cache keeps the two cases apart.
+        var single = await engine.ResolveAsync("app@my.co", ["a@acme.com", "b@ACME.com"]);
+        var mixed = await engine.ResolveAsync("app@my.co", ["a@acme.com", "b@gmail.com"]);
+
+        Assert.Equal("Acme", single.Name);
+        Assert.Equal(skipped ? "Smart-host" : "Acme", mixed.Name);
+        Assert.Equal(!skipped, mixed.RoutingMatched);
+    }
 }
