@@ -108,7 +108,7 @@ function ProviderStep({ onDone, onBack }: { onDone: (id: number, provider: strin
         {PROVIDER_ORDER.map((p) => <option key={p} value={p}>{PROVIDER_LABELS[p] ?? p}</option>)}
       </select>
 
-      <ProviderFieldsInput fields={fields} values={values} onChange={setValues} />
+      <ProviderFieldsInput provider={provider} fields={fields} values={values} onChange={setValues} />
       {provider === "Local" && <p style={{ ...p, fontSize: 13 }}>Local mode captures mail to the dashboard and never delivers externally - handy for testing.</p>}
 
       {err && <p style={{ color: "var(--red)", fontSize: 13 }}>{err}</p>}
@@ -140,7 +140,7 @@ function TestStep({ relayId, onBack, onNext }: { relayId: number; onBack: () => 
       <p style={p}>Optional, but worth it - confirm your credentials actually deliver before you rely on them.</p>
       <label style={lbl}>From address</label>
       <input type="email" placeholder="sender@your-verified-domain.com" value={from} onChange={(e) => setFrom(e.target.value)} style={{ width: "100%" }} />
-      <p style={{ ...p, fontSize: 12, margin: "4px 0 0" }}>Most providers only accept mail from a domain you've <strong>verified</strong> with them.</p>
+      <p style={{ ...p, fontSize: 12, margin: "4px 0 0" }}>Most providers only accept mail from a domain you've <strong>verified</strong> with them. For Microsoft 365, use a real mailbox that the setup script allowed.</p>
       <label style={lbl}>Send a test to</label>
       <input type="email" placeholder="you@example.com" value={to} onChange={(e) => setTo(e.target.value)} style={{ width: "100%" }} />
       <div style={{ margin: "10px 0" }}>
@@ -204,7 +204,7 @@ function RoutingStep({ catchAllProvider, onBack, onNext }: { catchAllProvider: s
           <select value={provider} onChange={(e) => { setProvider(e.target.value); setValues({}); }} style={{ width: "100%" }}>
             {PROVIDER_ORDER.map((p) => <option key={p} value={p}>{PROVIDER_LABELS[p] ?? p}</option>)}
           </select>
-          <ProviderFieldsInput fields={fields} values={values} onChange={setValues} />
+          <ProviderFieldsInput provider={provider} fields={fields} values={values} onChange={setValues} />
           {err && <p style={{ color: "var(--red)", fontSize: 13 }}>{err}</p>}
           <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
             <button onClick={addRule} disabled={busy || missing}>{busy ? "Adding…" : "Add rule"}</button>

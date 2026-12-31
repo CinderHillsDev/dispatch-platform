@@ -19,6 +19,29 @@ export const PROVIDER_FIELDS: Record<string, ProviderField[]> = {
     { name: "Password", secret: true, required: false },
     { name: "TlsMode", secret: false, required: false, options: ["Auto", "StartTls", "SslOnConnect", "None"] },
   ],
+  MicrosoftGraph: [
+    { name: "TenantId", secret: false, required: true, label: "Tenant ID", placeholder: "00000000-0000-0000-0000-000000000000" },
+    { name: "ClientId", secret: false, required: true, label: "Client ID", placeholder: "00000000-0000-0000-0000-000000000000" },
+    { name: "ClientSecret", secret: true, required: true, label: "Client secret", help: "The secret's Value, not its Secret ID." },
+    {
+      name: "RecipientDomains", secret: false, required: true, label: "Your own domains", placeholder: "example.com, example.org",
+      help: "This relay only delivers to people at these domains. List each one, including subdomains, separated by commas.",
+    },
+    {
+      name: "SenderMailbox", secret: false, required: false,
+      label: "Send everything from this mailbox (optional)",
+      placeholder: "alerts@example.com",
+      help: "Microsoft only sends as real mailboxes. If your devices use made-up sender addresses, enter one mailbox here: mail goes out from it, and the original sender is kept as the display name and reply address.",
+    },
+  ],
+  GoogleWorkspaceRelay: [
+    {
+      name: "RecipientDomains", secret: false, required: true, label: "Your own domains", placeholder: "example.com, example.org",
+      help: "This relay only delivers to people at these domains. List each one, including subdomains, separated by commas.",
+    },
+    { name: "Username", secret: false, required: false, label: "Username (only if Google requires sign-in)", placeholder: "alerts@example.com" },
+    { name: "Password", secret: true, required: false, label: "App password (only if Google requires sign-in)" },
+  ],
   Mailgun: [
     { name: "ApiKey", secret: true, required: true },
     { name: "Domain", secret: false, required: true, placeholder: "mg.example.com" },
@@ -76,6 +99,8 @@ export function azureMailFromSuggestions(allowedSenders: string | undefined | nu
 // Brand-colored monogram per provider (self-contained, no external/trademarked logo assets) for the
 // provider cards. `fg` overrides the text color on light backgrounds.
 export const PROVIDER_BRAND: Record<string, { bg: string; fg?: string; mark: string }> = {
+  MicrosoftGraph: { bg: "#0F6CBD", mark: "365" },
+  GoogleWorkspaceRelay: { bg: "#188038", mark: "GW" },
   Mailgun: { bg: "#C02126", mark: "MG" },
   SendGrid: { bg: "#1A82E2", mark: "SG" },
   AmazonSes: { bg: "#FF9900", fg: "#1a1a1a", mark: "SES" },
@@ -94,6 +119,7 @@ export const PROVIDER_BRAND: Record<string, { bg: string; fg?: string; mark: str
 
 // Per-provider "where do I get this?" help links, shown in the add-relay wizard.
 export const PROVIDER_DOCS: Record<string, string> = {
+  GoogleWorkspaceRelay: "https://knowledge.workspace.google.com/admin/gmail/advanced/route-outgoing-smtp-relay-messages-through-google",
   Mailgun: "https://documentation.mailgun.com/docs/mailgun/api-reference/intro/",
   SendGrid: "https://app.sendgrid.com/settings/api_keys",
   AmazonSes: "https://docs.aws.amazon.com/ses/latest/dg/send-email-smtp.html",
@@ -108,13 +134,16 @@ export const PROVIDER_DOCS: Record<string, string> = {
   AzureCommunication: "https://learn.microsoft.com/azure/communication-services/quickstarts/email/send-email",
 };
 
-// Display order for provider pickers (real deliverable providers first; Local/SMTP last).
+// Display order for provider pickers (the organization's own mail service first, then paid providers; Local/SMTP last).
 export const PROVIDER_ORDER = [
+  "MicrosoftGraph", "GoogleWorkspaceRelay",
   "Mailgun", "SendGrid", "AmazonSes", "Postmark", "Resend", "SparkPost", "Bird", "Smtp2Go", "Maileroo", "Emailit", "Telnyx", "AzureCommunication", "Smtp", "Local",
 ];
 
 // Friendly labels for the provider picker (enum name -> display name).
 export const PROVIDER_LABELS: Record<string, string> = {
+  MicrosoftGraph: "Microsoft 365 (internal mail)",
+  GoogleWorkspaceRelay: "Google Workspace (internal mail)",
   Mailgun: "Mailgun",
   SendGrid: "SendGrid",
   AmazonSes: "Amazon SES",

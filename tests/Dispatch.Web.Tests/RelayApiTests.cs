@@ -28,6 +28,20 @@ public class RelayApiTests(WebTestHost host)
         Assert.Contains("mg.example.com", json);           // non-secret values are shown
     }
 
+    [Theory]
+    [InlineData("*")]
+    [InlineData("acme.com, *.com")]
+    [InlineData("")]
+    public async Task Internal_only_relay_needs_real_domain_names(string domains)
+    {
+        var res = await host.Web.PutAsJsonAsync("/api/relays/1", new
+        {
+            name = "google", provider = "GoogleWorkspaceRelay", enabled = true, maxConcurrency = 4,
+            settings = new Dictionary<string, string> { ["RecipientDomains"] = domains },
+        });
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, res.StatusCode);
+    }
+
     [Fact]
     public async Task Azure_blocks_saving_an_smtp_relay_on_outbound_port_25()
     {

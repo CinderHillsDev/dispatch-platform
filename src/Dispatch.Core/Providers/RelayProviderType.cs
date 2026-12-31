@@ -27,4 +27,10 @@ public enum RelayProviderType
     /// enum's numeric value is what a relay row stores, so inserting it among the existing members would
     /// silently re-point every configured relay at a different provider.</summary>
     Telnyx,
+
+    /// <summary>Microsoft 365 through the Graph API, signed in as an app the customer's admin approved.</summary>
+    MicrosoftGraph,
+
+    /// <summary>Google Workspace through Google's own SMTP relay (smtp-relay.gmail.com, port 587).</summary>
+    GoogleWorkspaceRelay,
 }

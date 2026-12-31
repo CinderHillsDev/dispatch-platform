@@ -83,6 +83,20 @@ public static class RelayProviderSchema
         [
             new("ApiKey", "telnyx.api_key", Secret: true, Required: true),
         ],
+        RelayProviderType.MicrosoftGraph =>
+        [
+            new("TenantId", "msgraph.tenant_id", Secret: false, Required: true),
+            new("ClientId", "msgraph.client_id", Secret: false, Required: true),
+            new("ClientSecret", "msgraph.client_secret", Secret: true, Required: true),
+            new(InternalRecipients.Setting, "msgraph.recipient_domains", Secret: false, Required: true),
+            new("SenderMailbox", "msgraph.sender_mailbox", Secret: false, Required: false),
+        ],
+        RelayProviderType.GoogleWorkspaceRelay =>
+        [
+            new(InternalRecipients.Setting, "gworkspace.recipient_domains", Secret: false, Required: true),
+            new("Username", "gworkspace.username", Secret: false, Required: false),
+            new("Password", "gworkspace.password", Secret: true, Required: false),
+        ],
         _ => [],
     };
 }

@@ -171,6 +171,8 @@ public sealed class ProviderTestService : IDisposable
             string.IsNullOrWhiteSpace(settings.GetValueOrDefault("Domain")) ? null : $"dispatch-test@{settings["Domain"]}",
         RelayProviderType.AzureCommunication =>
             AzureMailFromSuggestions(settings.GetValueOrDefault("MailFrom")).FirstOrDefault(),
+        RelayProviderType.MicrosoftGraph =>
+            string.IsNullOrWhiteSpace(settings.GetValueOrDefault("SenderMailbox")) ? null : settings["SenderMailbox"]!.Trim(),
         _ => null,
     };
 

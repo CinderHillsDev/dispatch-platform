@@ -63,7 +63,8 @@ The shipped implementation intentionally diverges from a few details described l
 - **Provider set is larger than §8 describes.** Shipped providers are whatever
   [`RelayProviderType`](../src/Dispatch.Core/Providers/RelayProviderType.cs) enumerates - currently
   `Unconfigured` (default), `Local`, `Smtp`, `Mailgun`, `SendGrid`, `AzureCommunication`, `AmazonSes`,
-  `Postmark`, `Resend`, `SparkPost`, `Smtp2Go`, `Maileroo`, `Bird`, `Emailit` and `Telnyx`, several of which
+  `Postmark`, `Resend`, `SparkPost`, `Smtp2Go`, `Maileroo`, `Bird`, `Emailit`, `Telnyx`, `MicrosoftGraph` and
+  `GoogleWorkspaceRelay`, several of which
   were on Appendix A. That enum is the source of truth; this sentence is a convenience and will drift again,
   so check the file before quoting a count. Credential field schemas live in `RelayProviderSchema` (Core) and
   are mirrored in `src/Dispatch.UI/src/lib/providers.ts`. Anywhere §8/§10.2 says the default relay provider is
@@ -1217,6 +1218,39 @@ public interface IRelayProvider
 | Auth | PLAIN / LOGIN / OAuth2 (configurable) |
 | Required settings | Host, Port, Username, Password, TLS mode |
 | Notes | Use for AWS SES SMTP, Office 365, Postfix, or any smart host |
+
+### 8.4a Internal-only relays
+
+`MicrosoftGraph` and `GoogleWorkspaceRelay` send through the customer's own mail service and carry a required
+`RecipientDomains` setting: exact domain names, no wildcards. `InternalRecipients` enforces it twice. Routing passes
+over such a relay when **any** recipient is outside its domains, moving on to later rules and then the default relay.
+The provider checks again before connecting and fails the message permanently, which covers an internal-only default
+relay and test sends. Messages are not split, so a mixed message goes whole by the other relay.
+
+`GoogleWorkspaceRelay` uses `smtp-relay.gmail.com` on port 587 with STARTTLS required, and the first of those domains
+as its EHLO name. Username and Password are optional, for admins who don't approve the server by IP address.
+
+### 8.4b Microsoft 365 (Graph API)
+
+| Field | Detail |
+|---|---|
+| Mechanism | `POST https://graph.microsoft.com/v1.0/users/{mailbox}/sendMail` |
+| Auth | OAuth client credentials (app registration), token cached until shortly before it expires |
+| Required settings | Tenant ID, Client ID, Client Secret, Recipient Domains |
+| Optional settings | Sender Mailbox - send everything from this mailbox, keeping the original From as display name and Reply-To |
+| Permissions | Exchange role-based access for applications: `Application Mail.Send`, scoped to a group of mailboxes. Never the tenant-wide Entra `Mail.Send` |
+| Setup | `src/Dispatch.UI/src/setup/connect-microsoft-365.ps1`, downloaded from the dashboard |
+
+Graph has no SMTP envelope: it delivers to the recipients in the message. Dispatch therefore rewrites To/Cc to the
+envelope recipients before sending, so a header address outside the envelope is never mailed. The message then goes:
+
+1. as its original MIME when it fits in one request (about 3 MB before encoding) and has no blind recipients;
+2. as JSON when it has blind recipients, because Graph documents Bcc for JSON and not for MIME;
+3. as a draft with uploaded attachments when it is too big for one request. This also needs
+   `Application Mail.ReadWrite`, which the setup script grants only with `-AllowLargeMessages`.
+
+Paths 2 and 3 rebuild the message, so custom headers and S/MIME signatures survive only path 1. A 202 means
+Microsoft accepted the message, not that it was delivered. Graph saves a copy in the mailbox's Sent Items.
 
 ### 8.5 Local / Developer Mode
 

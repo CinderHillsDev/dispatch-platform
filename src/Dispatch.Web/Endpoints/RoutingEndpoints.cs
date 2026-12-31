@@ -71,6 +71,9 @@ public static class RoutingEndpoints
                 if (string.IsNullOrWhiteSpace(settings.GetValueOrDefault(f.Name)))
                     return Results.BadRequest(new { error = $"{f.Name} is required for {provider}." });
 
+            if (InternalRecipients.AppliesTo(provider) && InternalRecipients.FirstInvalid(settings) is { } bad)
+                return Results.BadRequest(new { error = $"'{bad}' isn't a domain name. List your own domains, such as example.com, separated by commas. Wildcards aren't allowed." });
+
             // Azure blocks outbound port 25, so an SMTP relay delivering on 25 would fail silently there.
             if (SmtpPortGuard.UsesOutboundPort25(provider, settings) && await cloud.IsAzureAsync(ct))
                 return Results.BadRequest(new { error = SmtpPortGuard.AzureBlockedMessage });

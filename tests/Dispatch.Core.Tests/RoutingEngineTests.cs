@@ -95,4 +95,43 @@ public class RoutingEngineTests
         Assert.False(relay.RoutingMatched);
         Assert.Equal("Mailgun-US", relay.Name);
     }
+
+    private sealed class PerRelaySettings(Dictionary<int, RelaySettings> settings) : IRelaySettingsStore
+    {
+        public Task<RelaySettings> GetAsync(int relayId, CancellationToken ct = default) => Task.FromResult(settings[relayId]);
+        public Task SaveAsync(int relayId, RelaySettings s, CancellationToken ct = default) => Task.CompletedTask;
+    }
+
+    private static RelaySettings Internal(RelayProviderType provider, string domains) =>
+        new(provider, new Dictionary<string, string?> { ["RecipientDomains"] = domains });
+
+    // The rule is deliberately as broad as it can be: the limit must not depend on how rules are written.
+    [Theory]
+    [InlineData(RelayProviderType.MicrosoftGraph, "own", "me@acme.com")]
+    [InlineData(RelayProviderType.GoogleWorkspaceRelay, "own", "me@ACME.com", "you@acme.org")]
+    [InlineData(RelayProviderType.MicrosoftGraph, "paid", "x@gmail.com")]
+    [InlineData(RelayProviderType.MicrosoftGraph, "paid", "me@acme.com", "x@gmail.com")]
+    [InlineData(RelayProviderType.GoogleWorkspaceRelay, "paid", "x@gmail.com", "me@acme.com")]
+    [InlineData(RelayProviderType.MicrosoftGraph, "paid", "me@sub.acme.com")]
+    [InlineData(RelayProviderType.MicrosoftGraph, "paid", "me@notacme.com")]
+    public async Task Internal_only_relay_is_skipped_when_any_recipient_is_outside(
+        RelayProviderType provider, string expected, params string[] to)
+    {
+        var engine = new RoutingEngine(
+            new StubRules(new RoutingRule { Id = 10, Priority = 10, Name = "all", RecipientPattern = "*", RelayId = 10, Enabled = true }),
+            new StubRelayRepo(Relay(1, "paid", isDefault: true), Relay(10, "own")),
+            new PerRelaySettings(new() { [1] = RelaySettings.Empty, [10] = Internal(provider, "acme.com, acme.org") }));
+
+        // Resolve an all-internal message first, so a cached answer can't leak to the next one.
+        Assert.Equal("own", (await engine.ResolveAsync("a@acme.com", ["me@acme.com"])).Name);
+        Assert.Equal(expected, (await engine.ResolveAsync("a@acme.com", to)).Name);
+    }
+
+    [Fact]
+    public async Task Internal_only_catch_all_is_still_returned_so_it_can_refuse_with_the_reason()
+    {
+        var engine = new RoutingEngine(new StubRules(), new StubRelayRepo(Relay(1, "own", isDefault: true)),
+            new StubSettings(Internal(RelayProviderType.MicrosoftGraph, "acme.com")));
+        Assert.Equal("own", (await engine.ResolveAsync("a@acme.com", ["x@gmail.com"])).Name);
+    }
 }

@@ -1,13 +1,15 @@
+import { ProviderSetup } from "./ProviderSetup";
 import { type ProviderField } from "./lib/providers";
 
 // Renders a provider's credential fields: a dropdown when the field declares `options` (e.g. Region),
 // a password box for secrets, otherwise a text box. Shared by the add-relay wizard and first-run wizard.
-export function ProviderFieldsInput({ fields, values, onChange }: {
-  fields: ProviderField[]; values: Record<string, string>; onChange: (v: Record<string, string>) => void;
+export function ProviderFieldsInput({ provider, fields, values, onChange }: {
+  provider: string; fields: ProviderField[]; values: Record<string, string>; onChange: (v: Record<string, string>) => void;
 }) {
   const set = (name: string, value: string) => onChange({ ...values, [name]: value });
   return (
     <>
+      <ProviderSetup provider={provider} />
       {fields.map((f) => (
         <label key={f.name} style={{ display: "block", margin: "10px 0" }}>
           <div style={{ fontSize: 13 }}>{f.label ?? f.name}{f.required ? " *" : ""}</div>
