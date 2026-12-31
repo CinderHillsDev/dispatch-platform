@@ -37,6 +37,10 @@ updates:
         versions: [">= 10.0.0"]
       - dependency-name: "Npgsql.EntityFrameworkCore.PostgreSQL"
         versions: [">= 10.0.0"]
+      # The base Npgsql driver has the same coupling: Npgsql.EntityFrameworkCore.PostgreSQL 9.x breaks at
+      # runtime on Npgsql 11. Remove together with the entries above.
+      - dependency-name: "Npgsql"
+        versions: [">= 11.0.0"]
     groups:
       nuget:
         patterns: ["*"]

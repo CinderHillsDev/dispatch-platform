@@ -22,5 +22,10 @@
       10.0.13+ on their own.
     -->
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
+    <!--
+      Same kind of floor. Microsoft.Data.SqlClient 8.0.0 resolves Microsoft.Bcl.Cryptography 10.0.15, which
+      carries GHSA-jhxf-6qff-p2jg (high). Drop this once SqlClient requires a patched version on its own.
+    -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
   </ItemGroup>
 </Project>
