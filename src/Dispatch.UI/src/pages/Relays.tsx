@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, type RelayDetail, type RelayListItem, type TestResult } from "../lib/api";
-import { PROVIDER_FIELDS, PROVIDER_LABELS, PROVIDER_ORDER, PROVIDER_DOCS, PROVIDER_BRAND, azureMailFromSuggestions } from "../lib/providers";
+import { PROVIDER_FIELDS, PROVIDER_LABELS, PROVIDER_NOTES, PROVIDER_ORDER, PROVIDER_DOCS, PROVIDER_BRAND, azureMailFromSuggestions } from "../lib/providers";
 import { ProviderFieldsInput } from "../ProviderFields";
 import { TestResultView } from "../TestResultView";
 import { Modal } from "../Modal";
@@ -173,6 +173,7 @@ function AddRelayModal({ onClose, onAdded }: { onClose: () => void; onAdded: () 
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder={PROVIDER_LABELS[provider] ?? provider} style={{ width: "100%" }} />
           </Lbl>
           <ProviderFieldsInput fields={fields} values={values} onChange={setValues} />
+          {PROVIDER_NOTES[provider] && <p className="muted" style={{ fontSize: 12, margin: 0 }}>{PROVIDER_NOTES[provider]}</p>}
           {PROVIDER_DOCS[provider] && (
             <a href={PROVIDER_DOCS[provider]} target="_blank" rel="noreferrer" style={{ fontSize: 12 }}>
               Where do I find these? ↗
@@ -342,6 +343,9 @@ function RelayEditor({ relay, onChanged, setMsg }: {
         <p className="muted" style={{ marginTop: -4, marginBottom: 12, fontSize: 12 }}>
           This relay has no provider yet - mail to it will fail until you choose one (or pick “Local” for development).
         </p>
+      )}
+      {PROVIDER_NOTES[provider] && (
+        <p className="muted" style={{ marginTop: -4, marginBottom: 12, fontSize: 12 }}>{PROVIDER_NOTES[provider]}</p>
       )}
       {provider === "Local" && (
         <p className="muted" style={{ marginTop: -4, marginBottom: 12, fontSize: 12 }}>
