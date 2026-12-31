@@ -1238,7 +1238,7 @@ A provider that never delivers externally. It captures each message to `spool/ca
 | Mechanism | MailKit SmtpClient, delivering directly to a Microsoft 365 tenant's inbound endpoint |
 | Auth | None - unauthenticated MTA-to-MTA delivery, like any internet mail server |
 | Required settings | Host (the domain's MX hostname, usually `*.mail.protection.outlook.com`, or under `mx.microsoft` for newer domains; found in the M365 admin center under Settings → Domains). Port 25 and STARTTLS are fixed. |
-| Notes | Unlike Google Workspace, Microsoft 365's inbound endpoint is tenant-specific, so it can't be assumed - the admin must supply it. |
+| Notes | Mail whose envelope sender is one of the tenant's own domains is refused with `550 5.7.68` when the tenant has Reject Direct Send on (always on for newer tenants), unless its admin adds a partner inbound connector matching this server's IP. Unlike Google Workspace, Microsoft 365's inbound endpoint is tenant-specific, so it can't be assumed - the admin must supply it. |
 
 Neither provider is a routing rule by itself: add a rule for the recipient domain that points at the relay. The recipient's server judges this host like any other mail server, so it needs a public IP with matching forward and reverse DNS, and the sending domain's SPF record must cover that IP (or the message must already carry a DKIM signature; Dispatch does not add one).
 

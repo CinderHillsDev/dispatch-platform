@@ -78,7 +78,8 @@ const DIRECT_NOTE = "Only delivers to domains hosted there, so use it with a rou
 // Caveats shown wherever a provider is chosen or edited.
 export const PROVIDER_NOTES: Record<string, string> = {
   GoogleWorkspace: DIRECT_NOTE,
-  Microsoft365: DIRECT_NOTE,
+  Microsoft365: DIRECT_NOTE + " Sending from one of the tenant's own domains can be refused (550 5.7.68, Reject Direct Send) " +
+    "until its admin adds an inbound connector for this server's IP.",
 };
 
 // Azure requires the test From to be one of the resource's configured MailFrom addresses (ACS has no
