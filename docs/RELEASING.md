@@ -21,9 +21,8 @@ That triggers the **Release** workflow, which:
 4. Builds no macOS artifact. #48 shipped a universal tarball and a `.pkg`; both were withdrawn after the
    daemon turned out to be killed at exec on real Apple Silicon hardware - the payload inherits the
    download's `com.apple.provenance` attribute and Gatekeeper refuses it, a failure no CI runner can
-   reproduce because runners build locally and never download. The macOS pipeline lives on the
-   `macos/support` branch until there is a Developer ID to sign and notarize with. See
-   [`SPEC.md` §16.7](SPEC.md).
+   reproduce because runners build locally and never download. macOS
+   packaging has since been dropped. See [`SPEC.md` §16.7](SPEC.md).
 5. Builds the **upgrade package** (`dispatch-upgrade-<ver>.tar.gz`) - one cross-platform file with every
    platform's payload (linux-x64, linux-arm64, osx-arm64, osx-x64, win-x64) and a signed manifest - for the
    dashboard's "upload an upgrade package" self-update flow (see [Upgrading](https://docs.dispatchrelay.app/deployment/upgrading/)).
@@ -142,10 +141,8 @@ is killed at exec if it is not notarized. The failure is silent at the level of 
 a job that keeps trying to start) and invisible on a runner, which is exactly the combination that shipped a
 broken platform once already.
 
-So there is no macOS artifact in a release. When a Developer ID and its notary credentials become available,
-`macos/support` has the whole pipeline waiting - install script, launchd units, update applier, `.app` and
-`.pkg` builders, and the macOS CI smokes - and the signing step slots in wherever `codesign` is called today,
-followed by `notarytool submit` + `stapler staple`.
+So there is no macOS artifact in a release, and the packaging work has been dropped. Bringing it back would
+need a Developer ID and notary credentials first, for `codesign`, `notarytool submit` and `stapler staple`.
 
 ## Upgrade-package signing key (one-time)
 
@@ -182,7 +179,7 @@ name `DISPATCH_UPDATE_SIGNING_KEY`, value = the full PEM (`-----BEGIN PRIVATE KE
 [`installers.yml`](../.github/workflows/installers.yml) validates the installers on every push that touches
 `installer/**`: it compiles the Windows installer sources and lints the Linux scripts, and - on
 `installer/**` pushes and manual dispatch - runs the real end-to-end Windows and Linux install smokes on the
-target OS. The macOS smokes that used to live here went with the platform to `macos/support`, where the
-lesson is recorded: an installer that CI can install perfectly on a machine that cannot fail the way a user's
+target OS. The macOS smokes that used to live here were removed with the platform, and they left a
+lesson: an installer that CI can install perfectly on a machine that cannot fail the way a user's
 machine fails is not evidence. Those CI builds are intentionally **unsigned**. Signing happens only at release
 time, in `release.yml`.

@@ -61,7 +61,7 @@ Your apps / scripts  →  Dispatch API  (port 8025)      ─┘
 | Windows (Service + MSI) | Supported |
 | Linux (systemd, glibc; x64 + arm64) | Supported |
 | Docker / containers (amd64 + arm64) | Supported |
-| macOS | **No released installer.** The runtime works and it has been run there, but #48's packaging was withdrawn: on a real Mac Gatekeeper kills the daemon at exec over a download-provenance attribute that no CI runner can reproduce. The work (launchd units, installer, updater, `.app`) continues on the [`macos/support`](https://github.com/CinderHillsDev/dispatch-platform/tree/macos/support) branch and returns once there is a Developer ID to sign and notarize with |
+| macOS | **No released installer.** The runtime works and it has been run there, but #48's packaging was withdrawn: on a real Mac Gatekeeper kills the daemon at exec over a download-provenance attribute that no CI runner can reproduce. macOS packaging is not being worked on |
 | FreeBSD, musl Alpine | Not supported |
 
 ## Quickstart

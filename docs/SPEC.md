@@ -157,7 +157,6 @@ Dispatch/
   installer/
     windows/                # WiX v6 .wxs files for MSI
     linux/                  # dispatch.service systemd unit template + install.sh
-    macos/                  # install.sh, the two LaunchDaemons, the update applier
   docs/                     # Architecture diagrams, user guide
   tests/
     Dispatch.Core.Tests/
@@ -3216,14 +3215,13 @@ runs, the SMTP listener binds 25/587 under `launchd`, and the dashboard, API and
 described for Linux. What is **not** released is any of it: no installer artifact, no upgrade payload, and no
 `launchd` property lists in this repository.
 
-#48 shipped all three, and was withdrawn. The platform-specific design behind them - a root LaunchDaemon
+#48 shipped all three, was withdrawn, and the packaging work has since been dropped. The platform-specific design behind them - a root LaunchDaemon
 because macOS has no `CAP_NET_BIND_SERVICE` and port 25 needs privilege; an update applier driven by a
 `WatchPaths` job rather than systemd's `Type=notify`, because a `launchd` restart returns before the new
 version is ready; release symlinks under `/opt/dispatch` mirroring the Linux layout; a menu-bar control panel
-that installs and removes the service - is recorded on the `macos/support` branch, together with
-`installer/macos/` and `docs/macos.md`.
+that installs and removes the service - is no longer in this repository.
 
-The reason it stays there is a specific failure, not general immaturity. On a real Apple Silicon Mac the
+The reason it was withdrawn is a specific failure, not general immaturity. On a real Apple Silicon Mac the
 daemon is killed at `exec` by Gatekeeper, because the installed payload inherits the
 `com.apple.provenance` extended attribute from the browser download - and that attribute cannot be removed by
 any user, including root. It is also impossible to reproduce on a CI runner, whose binaries are built locally

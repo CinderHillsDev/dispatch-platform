@@ -8,7 +8,7 @@ name: Release
 #   - DispatchSetup.exe          the single-file Windows installer (embeds the signed MSI; installs the
 #                                self-contained service, which defaults to bundled SQLite)
 #   - dispatch-<ver>-linux.tar.gz       universal Linux bundle (x64 + arm64, self-contained)
-#   (no macOS artifact - see the macos job's removal note below; the work lives on branch macos/support)
+#   (no macOS artifact - see the removal note below)
 #   - SHA256SUMS                 checksums for all of the above
 #
 # Code signing is OPT-IN and dormant until you provision Azure Artifact Signing (renamed from Trusted
@@ -286,11 +286,9 @@ jobs:
   # macOS is absent from this file on purpose, and was removed rather than left half-wired: the platform
   # shipped in #48 as a release artifact that did not work on real hardware (Gatekeeper kills the daemon at
   # exec because the payload carries download provenance, which no CI runner can reproduce). Shipping an
-  # installer nobody can verify is worse than shipping none, so the whole macOS pipeline - install.sh, the
-  # launchd plists, the .app/.pkg builders, the runner smokes and docs/macos.md - lives on branch
-  # macos/support until it has been verified on a real Mac. It stays installable from source there; it is
-  # simply not advertised or distributed. Revisit once there is an Apple Developer ID to sign and notarize
-  # with, because without one the failure mode is silent and platform-side, not ours.
+  # installer nobody can verify is worse than shipping none, so the whole macOS pipeline was dropped. Bringing
+  # it back would need an Apple Developer ID to sign and notarize with, because without one the failure mode
+  # is silent and platform-side, not ours.
   linux:
     runs-on: ubuntu-latest
     steps:

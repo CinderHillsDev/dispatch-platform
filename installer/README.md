@@ -72,9 +72,9 @@ let `install.sh` pick the arch payload out of the tarball it shipped in.
 ## macOS
 
 Not here. `installer/macos/` - the `launchd` property lists, `install.sh`, the update applier, the `.app` and
-`.pkg` builders - was removed from this branch after #48 shipped a macOS artifact that was killed at exec by
-Gatekeeper on real hardware and could not fail that way in CI. The work continues on the **`macos/support`**
-branch; [`docs/SPEC.md` §16.7](../docs/SPEC.md) explains what has to be true before it comes back.
+`.pkg` builders - was removed after #48 shipped a macOS artifact that was killed at exec by
+Gatekeeper on real hardware and could not fail that way in CI. The packaging work has been dropped;
+[`docs/SPEC.md` §16.7](../docs/SPEC.md) explains what would have to be true for it to come back.
 
 The runtime itself works on macOS - `dotnet publish -r osx-arm64 --self-contained` produces something that
 runs - but there is no packaged, tested, distributable install path for it here, and none is claimed.
