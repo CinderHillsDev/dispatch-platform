@@ -10,7 +10,7 @@ namespace Dispatch.Core.Routing;
 /// The matched relay's identity comes from the <c>relays</c> table and its provider/credentials from
 /// <see cref="IRelaySettingsStore"/> (SQL <c>config</c>, secrets decrypted).
 ///
-/// Resolution is deterministic per (sender-domain, recipient-domain, all-one-domain) key, so results are cached for a few
+/// Resolution is deterministic per (sender-domain, recipient-domain) pair, so results are cached for a few
 /// seconds. The spool claim loop calls this for every candidate file on every poll; without the cache a
 /// backlog would issue an unbounded stream of rules/relay/settings queries against SQL each pass.
 /// </summary>
@@ -28,21 +28,17 @@ public sealed class RoutingEngine(
         var fromDomain = DomainMatcher.ExtractDomain(fromAddress);
         var toDomain = DomainMatcher.ExtractDomain(toAddresses.FirstOrDefault() ?? "");
 
-        // Only direct-delivery relays care about the recipients after the first (see ResolveUncachedAsync).
-        var singleDomain = toAddresses.All(a =>
-            string.Equals(DomainMatcher.ExtractDomain(a), toDomain, StringComparison.OrdinalIgnoreCase));
-
-        var cacheKey = fromDomain + "\n" + toDomain + "\n" + singleDomain;
+        var cacheKey = fromDomain + "\n" + toDomain;
         if (_cache.TryGetValue(cacheKey, out var hit) && DateTime.UtcNow - hit.CachedAtUtc < CacheTtl)
             return hit.Relay;
 
-        var resolved = await ResolveUncachedAsync(fromDomain, toDomain, singleDomain, ct);
+        var resolved = await ResolveUncachedAsync(fromDomain, toDomain, ct);
         _cache[cacheKey] = (resolved, DateTime.UtcNow);
         return resolved;
     }
 
     private async ValueTask<ResolvedRelay> ResolveUncachedAsync(
-        string fromDomain, string toDomain, bool singleDomain, CancellationToken ct)
+        string fromDomain, string toDomain, CancellationToken ct)
     {
         foreach (var rule in await rules.GetEnabledOrderedAsync(ct))
         {
@@ -52,14 +48,8 @@ public sealed class RoutingEngine(
             {
                 var matched = await relays.GetByIdAsync(rule.RelayId, ct);
                 if (matched is { Enabled: true })
-                {
-                    var resolved = await BuildAsync(matched, rule.Id, rule.Name, ct);
-                    // A recipient's own mail server refuses other domains, and one refused recipient fails the
-                    // whole message. Mixed-domain mail skips direct delivery so a smart host can reach everyone.
-                    if (singleDomain || !resolved.Config.Provider.IsDirectDelivery())
-                        return resolved;
-                }
-                // Relay missing/disabled/unable to reach every recipient → try later rules, then the default.
+                    return await BuildAsync(matched, rule.Id, rule.Name, ct);
+                // Referenced relay missing/disabled → fall through to default.
             }
         }
 

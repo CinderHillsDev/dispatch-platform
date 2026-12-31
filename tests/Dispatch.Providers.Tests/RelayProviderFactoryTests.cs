@@ -27,8 +27,6 @@ public class RelayProviderFactoryTests
     [InlineData(RelayProviderType.Bird, typeof(BirdProvider))]
     [InlineData(RelayProviderType.Emailit, typeof(EmailitProvider))]
     [InlineData(RelayProviderType.Telnyx, typeof(TelnyxProvider))]
-    [InlineData(RelayProviderType.GoogleWorkspace, typeof(GoogleWorkspaceProvider))]
-    [InlineData(RelayProviderType.Microsoft365, typeof(Microsoft365Provider))]
     public void Builds_expected_provider_type(RelayProviderType provider, Type expected)
     {
         var built = Factory().Build(new RelayConfig { Provider = provider });

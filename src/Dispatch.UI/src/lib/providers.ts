@@ -57,28 +57,6 @@ export const PROVIDER_FIELDS: Record<string, ProviderField[]> = {
     { name: "WorkspaceId", secret: false, required: true },
     { name: "ChannelId", secret: false, required: true, placeholder: "your email channel id" },
   ],
-  // Direct MX delivery - no relay account, no credentials. Google's inbound endpoint is fixed and shared by
-  // every Workspace domain, so there's nothing to fill in.
-  GoogleWorkspace: [],
-  // Microsoft 365's inbound endpoint is tenant-specific, so (unlike Google) the hostname must be typed in.
-  Microsoft365: [
-    {
-      name: "Host", secret: false, required: true,
-      label: "Inbound mail hostname",
-      placeholder: "yourtenant-com.mail.protection.outlook.com",
-      help: "The domain's MX record, shown in the Microsoft 365 admin center under Settings → Domains → (your domain) → DNS records. Usually ends in .mail.protection.outlook.com; newer domains may use .mx.microsoft.",
-    },
-  ],
-};
-
-const DIRECT_NOTE = "Only delivers to domains hosted there, so use it with a routing rule for that domain, not as " +
-  "the catch-all. Mail also addressed to other domains skips the rule. This server needs outbound port 25, a public IP with " +
-  "reverse DNS, and your sending domain's SPF record must include that IP.";
-
-// Caveats shown wherever a provider is chosen or edited.
-export const PROVIDER_NOTES: Record<string, string> = {
-  GoogleWorkspace: DIRECT_NOTE,
-  Microsoft365: DIRECT_NOTE,
 };
 
 // Azure requires the test From to be one of the resource's configured MailFrom addresses (ACS has no
@@ -110,8 +88,6 @@ export const PROVIDER_BRAND: Record<string, { bg: string; fg?: string; mark: str
   Emailit: { bg: "#5FF5A5", fg: "#1a1a1a", mark: "EI" },
   Telnyx: { bg: "#6B4EFF", mark: "TX" },
   AzureCommunication: { bg: "#0078D4", mark: "AZ" },
-  GoogleWorkspace: { bg: "#4285F4", mark: "GW" },
-  Microsoft365: { bg: "#7719AA", mark: "365" },
   Smtp: { bg: "#64748B", mark: "@" },
   Local: { bg: "#475569", mark: "DEV" },
 };
@@ -132,11 +108,9 @@ export const PROVIDER_DOCS: Record<string, string> = {
   AzureCommunication: "https://learn.microsoft.com/azure/communication-services/quickstarts/email/send-email",
 };
 
-// Display order for provider pickers (real deliverable providers first; direct-MX options ahead of the
-// generic/manual smart-host fallback; Local last).
+// Display order for provider pickers (real deliverable providers first; Local/SMTP last).
 export const PROVIDER_ORDER = [
-  "Mailgun", "SendGrid", "AmazonSes", "Postmark", "Resend", "SparkPost", "Bird", "Smtp2Go", "Maileroo", "Emailit", "Telnyx", "AzureCommunication",
-  "GoogleWorkspace", "Microsoft365", "Smtp", "Local",
+  "Mailgun", "SendGrid", "AmazonSes", "Postmark", "Resend", "SparkPost", "Bird", "Smtp2Go", "Maileroo", "Emailit", "Telnyx", "AzureCommunication", "Smtp", "Local",
 ];
 
 // Friendly labels for the provider picker (enum name -> display name).
@@ -153,10 +127,6 @@ export const PROVIDER_LABELS: Record<string, string> = {
   Emailit: "Emailit",
   Telnyx: "Telnyx",
   AzureCommunication: "Azure Communication Services",
-  // Deliberately worded to not be confused with the SMTP_PRESETS "Gmail / Google Workspace" / "Microsoft 365"
-  // entries in Relays.tsx, which relay through a real, authenticated mailbox rather than deliver directly.
-  GoogleWorkspace: "Google Workspace (direct delivery, no account needed)",
-  Microsoft365: "Microsoft 365 (direct delivery, no account needed)",
   Smtp: "Generic SMTP host",
   Local: "Local (developer capture - no external delivery)",
 };
