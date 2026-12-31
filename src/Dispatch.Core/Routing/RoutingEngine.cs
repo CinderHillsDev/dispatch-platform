@@ -10,7 +10,7 @@ namespace Dispatch.Core.Routing;
 /// The matched relay's identity comes from the <c>relays</c> table and its provider/credentials from
 /// <see cref="IRelaySettingsStore"/> (SQL <c>config</c>, secrets decrypted).
 ///
-/// Resolution is deterministic per (sender-domain, recipient-domain) pair, so results are cached for a few
+/// The candidates are deterministic per (sender-domain, recipient-domain) pair, so they are cached for a few
 /// seconds. The spool claim loop calls this for every candidate file on every poll; without the cache a
 /// backlog would issue an unbounded stream of rules/relay/settings queries against SQL each pass.
 /// </summary>
@@ -20,7 +20,7 @@ public sealed class RoutingEngine(
     IRelaySettingsStore settings) : IRelayResolver
 {
     private static readonly TimeSpan CacheTtl = TimeSpan.FromSeconds(5);
-    private readonly ConcurrentDictionary<string, (ResolvedRelay Relay, DateTime CachedAtUtc)> _cache = new();
+    private readonly ConcurrentDictionary<string, (IReadOnlyList<ResolvedRelay> Relays, DateTime CachedAtUtc)> _cache = new();
 
     public async ValueTask<ResolvedRelay> ResolveAsync(
         string fromAddress, IReadOnlyList<string> toAddresses, CancellationToken ct = default)
@@ -29,17 +29,24 @@ public sealed class RoutingEngine(
         var toDomain = DomainMatcher.ExtractDomain(toAddresses.FirstOrDefault() ?? "");
 
         var cacheKey = fromDomain + "\n" + toDomain;
-        if (_cache.TryGetValue(cacheKey, out var hit) && DateTime.UtcNow - hit.CachedAtUtc < CacheTtl)
-            return hit.Relay;
+        if (!_cache.TryGetValue(cacheKey, out var hit) || DateTime.UtcNow - hit.CachedAtUtc >= CacheTtl)
+        {
+            hit = (await CandidatesAsync(fromDomain, toDomain, ct), DateTime.UtcNow);
+            _cache[cacheKey] = hit;
+        }
 
-        var resolved = await ResolveUncachedAsync(fromDomain, toDomain, ct);
-        _cache[cacheKey] = (resolved, DateTime.UtcNow);
-        return resolved;
+        // An internal-only relay is passed over when any recipient is outside its domains, so the whole message goes
+        // by a relay that can reach everyone. If there is none, the last one is returned and refuses it with the reason.
+        return hit.Relays.FirstOrDefault(r =>
+                   InternalRecipients.FirstOutside(r.Config.Provider, r.Config.Settings, toAddresses) is null)
+               ?? hit.Relays[^1];
     }
 
-    private async ValueTask<ResolvedRelay> ResolveUncachedAsync(
+    /// <summary>The relays to consider, in order: matching rules up to the first that takes any recipient, else the default.</summary>
+    private async ValueTask<IReadOnlyList<ResolvedRelay>> CandidatesAsync(
         string fromDomain, string toDomain, CancellationToken ct)
     {
+        var candidates = new List<ResolvedRelay>();
         foreach (var rule in await rules.GetEnabledOrderedAsync(ct))
         {
             var recipientMatch = rule.RecipientPattern is null || DomainMatcher.Matches(toDomain, rule.RecipientPattern);
@@ -48,13 +55,18 @@ public sealed class RoutingEngine(
             {
                 var matched = await relays.GetByIdAsync(rule.RelayId, ct);
                 if (matched is { Enabled: true })
-                    return await BuildAsync(matched, rule.Id, rule.Name, ct);
+                {
+                    var relay = await BuildAsync(matched, rule.Id, rule.Name, ct);
+                    candidates.Add(relay);
+                    if (!InternalRecipients.AppliesTo(relay.Config.Provider)) return candidates;
+                }
                 // Referenced relay missing/disabled → fall through to default.
             }
         }
 
         var fallback = await relays.GetDefaultAsync(ct);
-        return await BuildAsync(fallback, matchedRuleId: null, matchedRuleName: null, ct);
+        candidates.Add(await BuildAsync(fallback, matchedRuleId: null, matchedRuleName: null, ct));
+        return candidates;
     }
 
     private async ValueTask<ResolvedRelay> BuildAsync(

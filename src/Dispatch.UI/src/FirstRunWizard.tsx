@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { api, type TestResult } from "./lib/api";
-import { PROVIDER_FIELDS, PROVIDER_LABELS, PROVIDER_ORDER, toRelaySettings } from "./lib/providers";
+import { PROVIDER_FIELDS, PROVIDER_LABELS, PROVIDER_ORDER } from "./lib/providers";
 import { ProviderFieldsInput } from "./ProviderFields";
 import { TestResultView } from "./TestResultView";
 import { validCidr } from "./lib/cidr";
@@ -91,9 +91,8 @@ function ProviderStep({ onDone, onBack }: { onDone: (id: number, provider: strin
     setBusy(true); setErr(null);
     try {
       const name = PROVIDER_LABELS[provider] ?? provider;
-      const relay = toRelaySettings(provider, values);
-      const { id } = await api.relays.create(name, relay.provider);
-      await api.relays.update(id, { name, ...relay, enabled: true, maxConcurrency: 4 });
+      const { id } = await api.relays.create(name, provider);
+      await api.relays.update(id, { name, provider, enabled: true, maxConcurrency: 4, settings: values });
       onDone(id, provider);
     } catch (e) { setErr((e as Error).message); }
     finally { setBusy(false); }
@@ -171,9 +170,8 @@ function RoutingStep({ catchAllProvider, onBack, onNext }: { catchAllProvider: s
     setBusy(true); setErr(null);
     try {
       const label = `${PROVIDER_LABELS[provider] ?? provider} - ${domain.trim()}`;
-      const relay = toRelaySettings(provider, values);
-      const { id } = await api.relays.create(label, relay.provider);
-      await api.relays.update(id, { name: label, ...relay, enabled: true, maxConcurrency: 4 });
+      const { id } = await api.relays.create(label, provider);
+      await api.relays.update(id, { name: label, provider, enabled: true, maxConcurrency: 4, settings: values });
       await api.rules.create({ name: `Mail to ${domain.trim()}`, recipientPattern: domain.trim(), senderPattern: null, relayId: id });
       setAdded([...added, { domain: domain.trim(), provider }]);
       setAdding(false); setDomain(""); setValues({});

@@ -40,7 +40,6 @@ public static class RelayProviderSchema
             new("Username", "smtp.username", Secret: false, Required: false),
             new("Password", "smtp.password", Secret: true, Required: false),
             new("TlsMode", "smtp.tls_mode", Secret: false, Required: false),
-            new("EhloName", "smtp.ehlo_name", Secret: false, Required: false),
         ],
         RelayProviderType.AmazonSes =>
         [
@@ -89,7 +88,14 @@ public static class RelayProviderSchema
             new("TenantId", "msgraph.tenant_id", Secret: false, Required: true),
             new("ClientId", "msgraph.client_id", Secret: false, Required: true),
             new("ClientSecret", "msgraph.client_secret", Secret: true, Required: true),
+            new(InternalRecipients.Setting, "msgraph.recipient_domains", Secret: false, Required: true),
             new("SenderMailbox", "msgraph.sender_mailbox", Secret: false, Required: false),
+        ],
+        RelayProviderType.GoogleWorkspaceRelay =>
+        [
+            new(InternalRecipients.Setting, "gworkspace.recipient_domains", Secret: false, Required: true),
+            new("Username", "gworkspace.username", Secret: false, Required: false),
+            new("Password", "gworkspace.password", Secret: true, Required: false),
         ],
         _ => [],
     };

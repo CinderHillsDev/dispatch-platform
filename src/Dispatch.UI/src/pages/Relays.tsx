@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, type RelayDetail, type RelayListItem, type TestResult } from "../lib/api";
-import { PROVIDER_FIELDS, PROVIDER_LABELS, PROVIDER_ORDER, PROVIDER_DOCS, PROVIDER_BRAND, azureMailFromSuggestions, toRelaySettings } from "../lib/providers";
+import { PROVIDER_FIELDS, PROVIDER_LABELS, PROVIDER_ORDER, PROVIDER_DOCS, PROVIDER_BRAND, azureMailFromSuggestions } from "../lib/providers";
 import { ProviderFieldsInput } from "../ProviderFields";
 import { ProviderSetup } from "../ProviderSetup";
 import { TestResultView } from "../TestResultView";
@@ -13,7 +13,6 @@ const SMTP_PRESETS: Record<string, { Host: string; Port: string; TlsMode: string
   "Amazon SES (us-east-1)": { Host: "email-smtp.us-east-1.amazonaws.com", Port: "587", TlsMode: "StartTls" },
   "Brevo": { Host: "smtp-relay.brevo.com", Port: "587", TlsMode: "StartTls" },
   "Gmail / Google Workspace": { Host: "smtp.gmail.com", Port: "587", TlsMode: "StartTls" },
-  "Google Workspace SMTP relay": { Host: "smtp-relay.gmail.com", Port: "587", TlsMode: "StartTls" },
   "Mailjet": { Host: "in-v3.mailjet.com", Port: "587", TlsMode: "StartTls" },
   "Microsoft 365": { Host: "smtp.office365.com", Port: "587", TlsMode: "StartTls" },
   "Postmark": { Host: "smtp.postmarkapp.com", Port: "587", TlsMode: "StartTls" },
@@ -122,9 +121,8 @@ function AddRelayModal({ onClose, onAdded }: { onClose: () => void; onAdded: () 
     setBusy(true); setErr(null);
     try {
       const finalName = name.trim() || (PROVIDER_LABELS[provider] ?? provider);
-      const relay = toRelaySettings(provider, values);
-      const { id } = await api.relays.create(finalName, relay.provider);
-      await api.relays.update(id, { name: finalName, ...relay, enabled: true, maxConcurrency: 4 });
+      const { id } = await api.relays.create(finalName, provider);
+      await api.relays.update(id, { name: finalName, provider, enabled: true, maxConcurrency: 4, settings: values });
       setCreatedId(id);
       await onAdded();
       // Azure rejects any sender that isn't a verified MailFrom - default the test From to the first one defined.

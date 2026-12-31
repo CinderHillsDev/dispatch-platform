@@ -63,7 +63,8 @@ The shipped implementation intentionally diverges from a few details described l
 - **Provider set is larger than §8 describes.** Shipped providers are whatever
   [`RelayProviderType`](../src/Dispatch.Core/Providers/RelayProviderType.cs) enumerates - currently
   `Unconfigured` (default), `Local`, `Smtp`, `Mailgun`, `SendGrid`, `AzureCommunication`, `AmazonSes`,
-  `Postmark`, `Resend`, `SparkPost`, `Smtp2Go`, `Maileroo`, `Bird`, `Emailit`, `Telnyx` and `MicrosoftGraph`, several of which
+  `Postmark`, `Resend`, `SparkPost`, `Smtp2Go`, `Maileroo`, `Bird`, `Emailit`, `Telnyx`, `MicrosoftGraph` and
+  `GoogleWorkspaceRelay`, several of which
   were on Appendix A. That enum is the source of truth; this sentence is a convenience and will drift again,
   so check the file before quoting a count. Credential field schemas live in `RelayProviderSchema` (Core) and
   are mirrored in `src/Dispatch.UI/src/lib/providers.ts`. Anywhere §8/§10.2 says the default relay provider is
@@ -1218,16 +1219,24 @@ public interface IRelayProvider
 | Required settings | Host, Port, Username, Password, TLS mode |
 | Notes | Use for AWS SES SMTP, Office 365, Postfix, or any smart host |
 
-Google Workspace's SMTP relay is a template over this provider in the dashboard, not a provider type of its own:
-`smtp-relay.gmail.com`, port 587, STARTTLS, with the EHLO name set to the customer's domain.
+### 8.4a Internal-only relays
 
-### 8.4a Microsoft 365 (Graph API)
+`MicrosoftGraph` and `GoogleWorkspaceRelay` send through the customer's own mail service and carry a required
+`RecipientDomains` setting: exact domain names, no wildcards. `InternalRecipients` enforces it twice. Routing passes
+over such a relay when **any** recipient is outside its domains, moving on to later rules and then the default relay.
+The provider checks again before connecting and fails the message permanently, which covers an internal-only default
+relay and test sends. Messages are not split, so a mixed message goes whole by the other relay.
+
+`GoogleWorkspaceRelay` uses `smtp-relay.gmail.com` on port 587 with STARTTLS required, and the first of those domains
+as its EHLO name. Username and Password are optional, for admins who don't approve the server by IP address.
+
+### 8.4b Microsoft 365 (Graph API)
 
 | Field | Detail |
 |---|---|
 | Mechanism | `POST https://graph.microsoft.com/v1.0/users/{mailbox}/sendMail` |
 | Auth | OAuth client credentials (app registration), token cached until shortly before it expires |
-| Required settings | Tenant ID, Client ID, Client Secret |
+| Required settings | Tenant ID, Client ID, Client Secret, Recipient Domains |
 | Optional settings | Sender Mailbox - send everything from this mailbox, keeping the original From as display name and Reply-To |
 | Permissions | Exchange role-based access for applications: `Application Mail.Send`, scoped to a group of mailboxes. Never the tenant-wide Entra `Mail.Send` |
 | Setup | `src/Dispatch.UI/src/setup/connect-microsoft-365.ps1`, downloaded from the dashboard |

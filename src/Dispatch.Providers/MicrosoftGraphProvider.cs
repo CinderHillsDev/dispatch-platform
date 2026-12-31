@@ -8,14 +8,15 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Dispatch.Core.Providers;
+using Dispatch.Core.Relays;
 using MimeKit;
 
 namespace Dispatch.Providers;
 
 /// <summary>
-/// Sends through the customer's own Microsoft 365 tenant with the Graph API, signed in as an app their admin
+/// Internal mail (RecipientDomains only) through the customer's own Microsoft 365 tenant with the Graph API, signed in as an app their admin
 /// approved (OAuth client credentials). Needs only outbound HTTPS. Settings: TenantId, ClientId, ClientSecret,
-/// and optionally SenderMailbox, which sends everything from one mailbox for devices whose From isn't a real one.
+/// RecipientDomains, and optionally SenderMailbox, which sends everything from one mailbox for devices whose From isn't a real one.
 ///
 /// Graph takes recipients from the message, not from an SMTP envelope, so the message is always made to match the
 /// envelope first. Three ways to send, in order of preference:
@@ -52,6 +53,8 @@ public sealed partial class MicrosoftGraphProvider(RelayConfig config, HttpClien
 
     public async Task<RelayResult> SendAsync(RelayMessage message, CancellationToken ct)
     {
+        InternalRecipients.Enforce(config, message);
+
         var senderMailbox = ProviderHttp.Setting(config, "SenderMailbox")?.Trim();
         var mailbox = string.IsNullOrEmpty(senderMailbox) ? ProviderHttp.From(message) : senderMailbox;
         if (string.IsNullOrWhiteSpace(mailbox))

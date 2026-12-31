@@ -10,7 +10,7 @@ namespace Dispatch.Providers;
 /// <summary>
 /// Generic SMTP upstream relay via MailKit (spec §8.4) - for AWS SES SMTP, Office 365, Postfix,
 /// or any smart host. Settings: Host, Port, Username, Password, TlsMode (None|Auto|StartTls|SslOnConnect),
-/// EhloName (optional).
+/// and EhloName, which only the Google Workspace relay sets.
 /// 4xx / connection errors are mapped to <see cref="TransientRelayException"/> so they are retried.
 /// </summary>
 public sealed class SmtpProvider : IRelayProvider

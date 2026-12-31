@@ -9,6 +9,7 @@ export function ProviderSetup({ provider }: { provider: string }) {
   if (provider === "MicrosoftGraph") return (
     <div className="panel" style={box}>
       <strong>Set up Microsoft 365</strong>
+      <InternalOnly />
       <p style={para}>
         Dispatch signs in to your own tenant over HTTPS, so there is no relay to pay for and port 25 isn't used.
         A Microsoft 365 admin runs this once. It creates an app that can only send as the mailboxes you name.
@@ -30,6 +31,7 @@ export function ProviderSetup({ provider }: { provider: string }) {
   if (provider === "GoogleWorkspaceRelay") return (
     <div className="panel" style={box}>
       <strong>Set up Google Workspace</strong>
+      <InternalOnly />
       <p style={para}>Google's own relay is part of Workspace and uses port 587. An admin turns it on once.</p>
       <ol style={steps}>
         <li>In the Google Admin console, open Apps, Google Workspace, Gmail, Routing, and add an <strong>SMTP relay service</strong> setting.</li>
@@ -54,6 +56,16 @@ function download() {
   a.download = SCRIPT_NAME;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+function InternalOnly() {
+  return (
+    <p style={para}>
+      <strong>Internal mail only.</strong> Dispatch won't send to anyone outside the domains you list. A message with
+      any outside recipient uses your other relays, or fails with the reason if there are none. If this isn't your
+      catch-all relay, add a routing rule for each of your domains.
+    </p>
+  );
 }
 
 const box: CSSProperties = { fontSize: 13, margin: "10px 0" };

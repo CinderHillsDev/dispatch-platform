@@ -22,7 +22,7 @@ Download any release from the [Releases page](https://github.com/CinderHillsDev/
 
 ### Added
 
-- **Send through your own Microsoft 365 tenant.** A new relay type signs in to Microsoft 365 as an app your admin
+- **Send internal mail through your own Microsoft 365 tenant.** A new relay type signs in to Microsoft 365 as an app your admin
   approves and sends through the Graph API over HTTPS, so mail to your own people needs no paid relay, no
   outbound port 25 and no static IP. The dashboard includes a setup script that creates the app and limits it to
   the mailboxes you name.
@@ -30,8 +30,11 @@ Download any release from the [Releases page](https://github.com/CinderHillsDev/
     everything from; the original sender is kept as the display name and reply address.
   - Messages over about 3 MB need an extra permission that also lets the app read those mailboxes, so it is off
     unless the script is run with `-AllowLargeMessages`.
-- **Ready-made Google Workspace setup.** Picks Google's own SMTP relay (`smtp-relay.gmail.com`, port 587) and
-  shows the Admin console steps. The generic SMTP relay also gained an optional EHLO name.
+- **Send internal mail through your own Google Workspace.** A new relay type uses Google's own SMTP relay
+  (`smtp-relay.gmail.com`, port 587), and the dashboard shows the Admin console steps.
+- **Both are limited to internal mail.** You list your own domains, and Dispatch refuses to send anywhere else
+  through these relays, whatever the routing rules say. A message with any outside recipient goes, whole, by the
+  next matching rule or the catch-all, and fails with a clear reason if that is also an internal relay.
 
 - **Telnyx is now a relay provider.** Structured JSON sends to the Email API
   (`POST https://api.telnyx.com/v2/email_messages`) with a Bearer API key, which means CC/BCC, attachments and

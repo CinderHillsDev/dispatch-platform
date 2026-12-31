@@ -18,12 +18,15 @@ export const PROVIDER_FIELDS: Record<string, ProviderField[]> = {
     { name: "Username", secret: false, required: false },
     { name: "Password", secret: true, required: false },
     { name: "TlsMode", secret: false, required: false, options: ["Auto", "StartTls", "SslOnConnect", "None"] },
-    { name: "EhloName", secret: false, required: false, label: "Server name (EHLO, optional)", placeholder: "example.com", help: "The name Dispatch gives when it connects. Blank uses this server's IP address." },
   ],
   MicrosoftGraph: [
     { name: "TenantId", secret: false, required: true, label: "Tenant ID", placeholder: "00000000-0000-0000-0000-000000000000" },
     { name: "ClientId", secret: false, required: true, label: "Client ID", placeholder: "00000000-0000-0000-0000-000000000000" },
     { name: "ClientSecret", secret: true, required: true, label: "Client secret", help: "The secret's Value, not its Secret ID." },
+    {
+      name: "RecipientDomains", secret: false, required: true, label: "Your own domains", placeholder: "example.com, example.org",
+      help: "This relay only delivers to people at these domains. List each one, including subdomains, separated by commas.",
+    },
     {
       name: "SenderMailbox", secret: false, required: false,
       label: "Send everything from this mailbox (optional)",
@@ -32,7 +35,10 @@ export const PROVIDER_FIELDS: Record<string, ProviderField[]> = {
     },
   ],
   GoogleWorkspaceRelay: [
-    { name: "EhloName", secret: false, required: true, label: "Your domain", placeholder: "example.com" },
+    {
+      name: "RecipientDomains", secret: false, required: true, label: "Your own domains", placeholder: "example.com, example.org",
+      help: "This relay only delivers to people at these domains. List each one, including subdomains, separated by commas.",
+    },
     { name: "Username", secret: false, required: false, label: "Username (only if Google requires sign-in)", placeholder: "alerts@example.com" },
     { name: "Password", secret: true, required: false, label: "App password (only if Google requires sign-in)" },
   ],
@@ -75,17 +81,6 @@ export const PROVIDER_FIELDS: Record<string, ProviderField[]> = {
     { name: "ChannelId", secret: false, required: true, placeholder: "your email channel id" },
   ],
 };
-
-// Picker entries that are a ready-made setup of another provider rather than a provider of their own.
-const PROVIDER_TEMPLATES: Record<string, { provider: string; settings: Record<string, string> }> = {
-  GoogleWorkspaceRelay: { provider: "Smtp", settings: { Host: "smtp-relay.gmail.com", Port: "587", TlsMode: "StartTls" } },
-};
-
-// What to save for a picker entry: the real provider name and its full settings.
-export function toRelaySettings(choice: string, values: Record<string, string>): { provider: string; settings: Record<string, string> } {
-  const t = PROVIDER_TEMPLATES[choice];
-  return t ? { provider: t.provider, settings: { ...t.settings, ...values } } : { provider: choice, settings: values };
-}
 
 // Azure requires the test From to be one of the resource's configured MailFrom addresses (ACS has no
 // domain-level wildcard). Returns the relay's configured MailFrom addresses as test-From choices, de-duplicated and
@@ -147,8 +142,8 @@ export const PROVIDER_ORDER = [
 
 // Friendly labels for the provider picker (enum name -> display name).
 export const PROVIDER_LABELS: Record<string, string> = {
-  MicrosoftGraph: "Microsoft 365 (your tenant)",
-  GoogleWorkspaceRelay: "Google Workspace (your domain)",
+  MicrosoftGraph: "Microsoft 365 (internal mail)",
+  GoogleWorkspaceRelay: "Google Workspace (internal mail)",
   Mailgun: "Mailgun",
   SendGrid: "SendGrid",
   AmazonSes: "Amazon SES",

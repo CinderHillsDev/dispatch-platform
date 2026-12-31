@@ -44,7 +44,7 @@ public class MicrosoftGraphProviderTests
         Settings = new Dictionary<string, string?>
         {
             ["TenantId"] = tenant, ["ClientId"] = Guid.NewGuid().ToString(), ["ClientSecret"] = "s3cret",
-            ["SenderMailbox"] = senderMailbox,
+            ["SenderMailbox"] = senderMailbox, ["RecipientDomains"] = "dest.com, hidden.com, x.com",
         },
     };
 
@@ -91,7 +91,7 @@ public class MicrosoftGraphProviderTests
         await SendAsync(ms, ProviderTestSupport.Message(), config);
         Assert.Equal(1, ms.SignIns);
 
-        var renewed = new RelayConfig { Settings = new Dictionary<string, string?>(config.Settings) { ["ClientSecret"] = "new" } };
+        var renewed = new RelayConfig { Provider = config.Provider, Settings = new Dictionary<string, string?>(config.Settings) { ["ClientSecret"] = "new" } };
         await SendAsync(ms, ProviderTestSupport.Message(), renewed);
         Assert.Equal(2, ms.SignIns);
     }
@@ -272,5 +272,17 @@ public class MicrosoftGraphProviderTests
         var ms = new FakeMicrosoft();
         await Assert.ThrowsAsync<InvalidOperationException>(() => SendAsync(ms, ProviderTestSupport.Message(), Config(tenant: tenant)));
         Assert.Equal(0, ms.SignIns);
+    }
+
+    [Fact]
+    public async Task Outside_recipient_stops_the_message_before_anything_reaches_microsoft()
+    {
+        var ms = new FakeMicrosoft();
+        var m = ProviderTestSupport.Message();
+        var mixed = new RelayMessage { Message = m.Message, FromAddress = m.FromAddress, ToAddresses = ["rcpt@dest.com", "someone@gmail.com"] };
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => SendAsync(ms, mixed));
+        Assert.Contains("someone@gmail.com is outside your own domains", ex.Message);
+        Assert.Equal(0, ms.SignIns);
+        Assert.Empty(ms.Calls);
     }
 }

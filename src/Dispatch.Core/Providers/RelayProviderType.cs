@@ -30,4 +30,7 @@ public enum RelayProviderType
 
     /// <summary>Microsoft 365 through the Graph API, signed in as an app the customer's admin approved.</summary>
     MicrosoftGraph,
+
+    /// <summary>Google Workspace through Google's own SMTP relay (smtp-relay.gmail.com, port 587).</summary>
+    GoogleWorkspaceRelay,
 }
