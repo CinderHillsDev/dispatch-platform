@@ -7,6 +7,7 @@ using Dispatch.Core.Providers;
 using Dispatch.Core.Routing;
 using Dispatch.Core.Spool;
 using Dispatch.Service;
+using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.FileProviders;
